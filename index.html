@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>梅納反應實驗室 Maillard Reaction Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#17100c;color:#f5e9dc;line-height:1.55}
+header{padding:28px 18px 10px;max-width:1080px;margin:auto}h1{margin:0;font-size:clamp(26px,6vw,44px)}h1 span{color:#e0a458;font-size:.55em;display:block;letter-spacing:.08em}
+.sub{color:#d8c3ab;max-width:780px}.wrap{max-width:1080px;margin:auto;padding:14px 18px 30px;display:grid;gap:16px}
+@media(min-width:860px){.wrap{grid-template-columns:340px 1fr}}
+.card{background:#251a12;border:1px solid #4d3620;border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+label{display:flex;justify-content:space-between;font-size:14px;margin:14px 0 4px}label b{color:#f0c184}
+input[type=range]{width:100%;accent-color:#d98a3d;height:28px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{background:#38261a;color:#f5e9dc;border:1px solid #6e4c2a;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}button:hover,button.on{background:#d98a3d;color:#221305;font-weight:700}
+canvas{width:100%;height:300px;display:block;background:#120b07;border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.stat{background:#120b07;border-radius:12px;padding:12px}.stat small{color:#c2a37f;display:block}.stat strong{font-size:22px}
+.legend{font-size:13px;color:#d8c3ab}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px}
+.note{font-size:13px;color:#d8c3ab}footer{max-width:1080px;margin:auto;padding:0 18px 34px;color:#ad9371;font-size:13px}
+code{background:#120b07;padding:1px 6px;border-radius:6px}
+.swatch{height:86px;border-radius:14px;border:1px solid #6e4c2a;display:flex;align-items:flex-end;padding:10px 14px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.55);color:#fff}
+.strip{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:10px}.strip div{flex:1}
+</style></head><body>
+<header><h1>🍞 梅納反應實驗室<span>MAILLARD REACTION LAB</span></h1>
+<p class="sub">還原糖＋胺基酸在加熱下經多步反應鏈生成類黑精（melanoidins），把表皮染成金黃到深褐。速率服從 Arrhenius 方程式，並被水活性（aw）與 pH 調制：太濕反應被稀釋、太乾分子動不了，aw≈0.65 時最快。所有參數為<b>示意</b>值。</p></header>
+<div class="wrap">
+<section class="card"><h2>烘烤條件</h2>
+<div class="btns">
+<button data-preset="bread" class="on">🍞 麵包皮</button>
+<button data-preset="steak">🥩 牛排表面</button>
+<button data-preset="slow">🫕 低溫慢烤</button>
+<button data-preset="hot">🔥 高溫快烤</button>
+</div>
+<label>溫度 <b><span id="v-temp">180</span> °C</b></label><input id="temp" type="range" min="60" max="280" step="2" value="180">
+<label>時間 <b><span id="v-minutes">25</span> 分鐘</b></label><input id="minutes" type="range" min="1" max="180" step="1" value="25">
+<label>水活性 aw <b id="v-aw">0.65</b></label><input id="aw" type="range" min="0.1" max="0.99" step="0.01" value="0.65">
+<label>pH <b id="v-ph">6.0</b></label><input id="ph" type="range" min="3" max="9" step="0.1" value="6">
+<label>還原糖＋胺基酸（示意） <b id="v-reactants">1.0</b></label><input id="reactants" type="range" min="0.2" max="2.5" step="0.1" value="1">
+<p class="note">小蘇打讓 pH 上升、梅納反應加速（餅乾更上色）；酸性醃料則抑制上色。水活性峰值是本實驗最反直覺的一點，拉動 aw 滑桿驗證。</p>
+</section>
+<section class="card"><h2>預測表皮顏色</h2>
+<div class="swatch" id="swatch"><span id="swatch-label">–</span></div>
+<div class="strip" id="strip" aria-hidden="true"></div>
+<p class="legend">色帶：由左至右為烘烤過程中的顏色演變（示意）</p>
+<canvas id="chart" width="900" height="400" aria-label="褐變曲線圖"></canvas>
+<p class="legend"><span class="dot" style="background:#e0a458"></span>褐變程度<span class="dot" style="background:#f5e9dc"></span>明度 L*（縮放）</p>
+<div class="stats">
+<div class="stat"><small>褐變指數</small><strong id="s-brown">–</strong></div>
+<div class="stat"><small>明度 L*</small><strong id="s-l">–</strong></div>
+<div class="stat"><small>相對速率 k</small><strong id="s-k">–</strong></div>
+<div class="stat"><small>aw 因子</small><strong id="s-awf">–</strong></div>
+<div class="stat"><small>pH 因子</small><strong id="s-phf">–</strong></div>
+<div class="stat"><small>顏色判定</small><strong id="s-name">–</strong></div>
+</div>
+<p class="note" id="verdict"></p>
+<p class="note">模型（示意）：三步反應鏈 <code>A（糖＋胺基酸）→ B（Amadori 化合物）→ C（類黑精／顏色）</code>，每步速率 <code>k = A·exp(−Ea/RT)·f(aw)·f(pH)</code>（Arrhenius）。溫度每升高約 20 °C，速率約翻倍以上——這就是「高溫短時間」與「低溫長時間」風味不同的原因。</p>
+</section></div>
+<footer>免責聲明：非營利教育用途，教學示意模型，參數為示意值，不構成烹飪、食品安全或營養建議；實際上色受食材、厚度與設備影響。焦糖化為不同反應，本模型未涵蓋。</footer>
+<script>
+"use strict";
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+var R=8.314;
+/* Arrhenius rate (per minute, schematic pre-exponential 示意) */
+function arrheniusRate(tempC,Ea,A){
+ Ea=Ea!=null?Ea:120000;A=A!=null?A:2.5e12;
+ var T=tempC+273.15;return A*Math.exp(-Ea/(R*T));
+}
+/* Water-activity factor: peak near aw=0.65 */
+function awFactor(aw){var z=(aw-0.65)/0.22;return Math.exp(-z*z);}
+/* pH factor: alkaline accelerates (amino groups deprotonated) */
+function phFactor(pH){return clamp(Math.pow(10,(pH-6)*0.35),0.05,8);}
+/* Overall browning rate constant for the colour-forming step */
+function browningRate(o){
+ return arrheniusRate(o.temp,o.Ea,o.A)*awFactor(o.aw!=null?o.aw:0.65)
+   *phFactor(o.pH!=null?o.pH:6)*(o.reactants!=null?o.reactants:1);
+}
+/* Map browning extent 0..1 to crust colour (schematic 示意) */
+function colorForBrowning(b){
+ b=clamp(b,0,1);
+ var stops=[[246,232,200],[232,190,120],[196,124,58],[128,72,32],[62,36,20]];
+ var x=b*(stops.length-1),i=Math.min(stops.length-2,Math.floor(x)),f=x-i;
+ var rgb=stops[i].map(function(v,j){return Math.round(v+(stops[i+1][j]-v)*f);});
+ var L=88-66*b;
+ var name=b<0.15?"蒼白未上色":b<0.35?"淡金黃":b<0.6?"金黃酥脆":b<0.82?"深褐濃香":"接近焦黑";
+ return{r:rgb[0],g:rgb[1],b:rgb[2],css:"rgb("+rgb[0]+","+rgb[1]+","+rgb[2]+")",L:L,name:name};
+}
+/* Multi-step chain A->B->C with distinct activation energies (示意) */
+function simulateMaillard(o){
+ o=o||{};var minutes=o.minutes||25,dt=o.dt||0.05;
+ var aw=o.aw!=null?o.aw:0.65,pH=o.pH!=null?o.pH:6,react=o.reactants!=null?o.reactants:1;
+ var env=awFactor(aw)*phFactor(pH)*react;
+ var k1=arrheniusRate(o.temp,100000,8e10)*env;
+ var k2=arrheniusRate(o.temp,120000,2.5e12)*env;
+ var k3=arrheniusRate(o.temp,135000,6e13)*env;
+ var A=1,B=0,C=0,series=[],steps=Math.round(minutes/dt);
+ for(var i=0;i<=steps;i++){
+   var browning=clamp(C,0,1),col=colorForBrowning(browning);
+   series.push({t:i*dt,A:A,B:B,C:C,browning:browning,L:col.L,css:col.css});
+   var dA=-k1*A*dt,dB=(k1*A-k2*B)*dt,dC=(k2*B)*dt;
+   A=clamp(A+dA,0,1);B=clamp(B+dB,0,1);C=clamp(C+dC,0,1);
+   /* k3 reserved: further polymerisation darkens beyond C; fold into C growth cap */
+   if(k3>0&&C>0.85)C=clamp(C+k3*0.01*(1-C)*dt,0,1);
+ }
+ var last=series[series.length-1];
+ return{series:series,final:last,browning:last.browning,L:last.L,
+   color:colorForBrowning(last.browning),rate:browningRate({temp:o.temp,aw:aw,pH:pH,reactants:react}),
+   k1:k1,k2:k2,k3:k3,awFactor:awFactor(aw),phFactor:phFactor(pH)};
+}
+var state={result:null};
+function $(id){return document.getElementById(id);}
+function draw(res,minutes){
+ var c=$("chart");if(!c)return;var ctx=null;try{ctx=c.getContext("2d");}catch(e){}
+ if(!ctx)return;
+ var W=c.width,H=c.height,pad=46;ctx.clearRect(0,0,W,H);
+ function X(t){return pad+(W-pad-14)*(t/minutes);}function Y(v){return H-36-(H-64)*clamp(v,0,1);}
+ ctx.strokeStyle="#4d3620";ctx.fillStyle="#c2a37f";ctx.font="13px system-ui";
+ for(var g=0;g<=4;g++){var v=g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-14,y);ctx.stroke();ctx.fillText(v.toFixed(2),8,y+4);}
+ for(var q=0;q<=4;q++){var t=minutes*q/4;ctx.fillText(Math.round(t)+"分",X(t)-12,H-12);}
+ function line(get,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+   res.series.forEach(function(p,i){var x=X(p.t),y=Y(get(p));i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+ line(function(p){return p.L/100;},"rgba(245,233,220,.75)",2);
+ line(function(p){return p.browning;},"#e0a458",2.8);
+}
+function run(){
+ $("v-temp").textContent=$("temp").value;$("v-minutes").textContent=$("minutes").value;
+ $("v-aw").textContent=(+$("aw").value).toFixed(2);$("v-ph").textContent=(+$("ph").value).toFixed(1);
+ $("v-reactants").textContent=(+$("reactants").value).toFixed(1);
+ var o={temp:+$("temp").value,minutes:+$("minutes").value,aw:+$("aw").value,pH:+$("ph").value,reactants:+$("reactants").value};
+ var res=simulateMaillard(o);state.result=res;draw(res,o.minutes);
+ $("swatch").style.background=res.color.css;
+ $("swatch-label").textContent=res.color.name+" · L* "+res.L.toFixed(0);
+ var strip=$("strip");strip.innerHTML="";
+ for(var i=0;i<24;i++){var p=res.series[Math.floor(i/23*(res.series.length-1))];
+   var d=document.createElement("div");d.style.background=p.css;strip.appendChild(d);}
+ $("s-brown").textContent=(res.browning*100).toFixed(0)+"%";
+ $("s-l").textContent=res.L.toFixed(0);
+ $("s-k").textContent=res.rate.toExponential(2);
+ $("s-awf").textContent=res.awFactor.toFixed(2);
+ $("s-phf").textContent=res.phFactor.toFixed(2);
+ $("s-name").textContent=res.color.name;
+ $("verdict").textContent=res.browning<0.15?"🐌 幾乎不上色：溫度太低、aw 偏離 0.65 或 pH 太酸。":
+   res.browning>0.85?"🔥 接近焦黑：降溫或縮短時間，苦味與焦化將主導。":
+   "✅ 上色區間良好：Arrhenius 速率與 aw／pH 因子平衡（示意）。";
+}
+var PRESETS={bread:{temp:200,minutes:25,aw:.6,ph:5.8,reactants:1},
+ steak:{temp:240,minutes:6,aw:.65,ph:5.6,reactants:1.4},
+ slow:{temp:120,minutes:120,aw:.8,ph:6,reactants:1},
+ hot:{temp:260,minutes:8,aw:.5,ph:6.5,reactants:1.2}};
+document.querySelectorAll("[data-preset]").forEach(function(b){b.addEventListener("click",function(){
+ document.querySelectorAll("[data-preset]").forEach(function(x){x.classList.remove("on");});b.classList.add("on");
+ var p=PRESETS[b.dataset.preset];$("temp").value=p.temp;$("minutes").value=p.minutes;$("aw").value=p.aw;
+ $("ph").value=p.ph;$("reactants").value=p.reactants;run();});});
+["temp","minutes","aw","ph","reactants"].forEach(function(id){$(id).addEventListener("input",run);});
+/* align initial controls with bread preset */
+$("temp").value=PRESETS.bread.temp;$("aw").value=PRESETS.bread.aw;$("ph").value=PRESETS.bread.ph;run();
+window.__app={arrheniusRate:arrheniusRate,awFactor:awFactor,phFactor:phFactor,browningRate:browningRate,
+ colorForBrowning:colorForBrowning,simulateMaillard:simulateMaillard,clamp:clamp,state:state,run:run,PRESETS:PRESETS};
+</script></body></html>
